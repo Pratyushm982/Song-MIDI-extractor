@@ -1,0 +1,13 @@
+# Robust-piano data (Phase 5, D26): MAESTRO MIDI rendered with other pianos + room/noise/codec.
+maestro_manifest: data/processed/maestro/manifest.csv
+out_dir: data/processed/robust      # audio/<split>/<id>__<font>.flac + manifest.csv
+fluidsynth: tools/fluidsynth/fluidsynth-v2.6.4-win10-x64-cpp11/bin/fluidsynth.exe
+soundfonts_dir: data/soundfonts
+train_fonts: [upright_kw, ydp_grand, fm_piano1, fm_piano2]
+test_fonts: [salamander, old_piano_fb]   # never used for train/validation
+seed: 0
+splits:
+  train: 5          # hours of MAESTRO train pieces; stored clean, augmented on the fly
+  validation: 1.5   # hours of MAESTRO validation pieces; fixed augmentation baked in
+  test: 20          # pieces: the benchmark subset; held-out fonts; fixed augmentation baked in
+max_disk_gb: 15

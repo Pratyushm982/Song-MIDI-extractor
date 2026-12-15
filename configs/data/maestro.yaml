@@ -1,0 +1,11 @@
+# MAESTRO v3 selective fetch (D13, D22). Audio is stored as 16 kHz mono FLAC.
+base_url: https://storage.googleapis.com/magentadata/datasets/maestro/v3.0.0
+raw_dir: data/raw/maestro            # metadata CSV + MIDI-only zip (~57 MB)
+out_dir: data/processed/maestro      # audio/<split>/*.flac, midi/<split>/*.midi, manifest.csv
+seed: 0                              # fixes which train/validation pieces are picked
+splits:                              # "all" or a number of hours (picked at random, seeded)
+  test: all
+  validation: 5
+  train: 10
+local_zip: null                      # fallback: path to a downloaded full maestro-v3.0.0.zip
+max_disk_gb: 15

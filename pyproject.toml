@@ -1,0 +1,73 @@
+[project]
+name = "songmidi"
+version = "0.1.0"
+description = "Song-to-MIDI piano transcription engine and piano learning player backend"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    # torchaudio's last release line is 2.11, so torch is pinned to the matching 2.11 (D19)
+    "torch==2.11.0",
+    "torchaudio==2.11.0",
+    "numpy>=2.0",
+    "typer>=0.12",
+    "pyyaml>=6.0",
+    "soundfile>=0.14.0",
+    "soxr>=1.2.0",
+    "pretty-midi>=0.2.11.post0",
+    "remotezip>=0.12.6",
+    "matplotlib>=3.11.2",
+    "basic-pitch>=0.4.0",
+    "onnxruntime>=1.32.0",
+    "mir-eval>=0.8.2",
+    "bs-roformer-infer",
+    "beat-this>=1.1.0",
+    "demucs>=4.0.1",
+    "scipy>=1.17.1",
+]
+
+[project.scripts]
+songmidi = "songmidi.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/songmidi"]
+
+# CUDA 13.0 builds of torch/torchaudio from the PyTorch index (driver supports CUDA 13.4)
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv]
+# basic-pitch pulls TensorFlow on Windows/py3.11 (needs numpy<2); we run its ONNX model instead (D23)
+override-dependencies = ["tensorflow; sys_platform == 'never'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchaudio = { index = "pytorch-cu130" }
+bs-roformer-infer = { git = "https://github.com/openmirlab/bs-roformer-infer.git" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["player", "data", "checkpoints", "runs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option", "typer.Argument"]  # Typer's own idiom
