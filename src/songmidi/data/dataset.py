@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -39,10 +40,12 @@ class SegmentDataset(Dataset):
     random=True (training): one random segment per piece per item, __len__ = pieces.
     random=False (validation): the pieces tiled into consecutive segments, fixed order.
     augment=True: random room/EQ/noise/codec chain per item (training on robust data).
+    label_fn: notes -> labels for the segment (default: hard rolls; hFT uses soft labels).
     """
 
     def __init__(self, manifest: str | Path, split: str, segment_seconds: float = 10.0,
-                 random: bool = True, augment: bool = False) -> None:
+                 random: bool = True, augment: bool = False,
+                 label_fn: Callable[..., dict[str, np.ndarray]] = notes_to_rolls) -> None:
         self.n_samples = int(segment_seconds * SAMPLE_RATE)
         assert self.n_samples % HOP_LENGTH == 0, "segment length must be a whole number of frames"
         self.n_frames = self.n_samples // HOP_LENGTH
@@ -51,6 +54,7 @@ class SegmentDataset(Dataset):
             raise ValueError(f"no pieces for split '{split}' in {manifest}")
         self.random = random
         self.augment = augment  # random real-world conditions per item (Phase 5)
+        self.label_fn = label_fn  # (notes, n_frames, start_seconds) -> label arrays
         self._notes: dict[int, np.ndarray] = {}  # small: a few thousand notes per piece
         self._lengths = [sf.info(p["audio"]).frames for p in self.pieces]
         self.index = [] if random else [
@@ -81,7 +85,7 @@ class SegmentDataset(Dataset):
             from songmidi.data.augment import random_augment
 
             audio = random_augment(audio, np.random.default_rng(int(torch.randint(0, 2**31, ()))))
-        rolls = notes_to_rolls(self._piece_notes(i), self.n_frames, start / SAMPLE_RATE)
+        rolls = self.label_fn(self._piece_notes(i), self.n_frames, start / SAMPLE_RATE)
         out = {k: torch.from_numpy(v) for k, v in rolls.items()}
         out["audio"] = torch.from_numpy(audio)
         return out

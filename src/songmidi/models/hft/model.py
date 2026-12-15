@@ -1,5 +1,8 @@
 # Ported from https://github.com/sony/hFT-Transformer (model/model_spec2midi.py, MIT, see LICENSE).
-# Unchanged apart from this header and the debug-print comments removed.
+# Unchanged apart from this header, the debug-print comments removed, and (Phase 6, D27)
+# MultiHeadAttention using torch's fused scaled_dot_product_attention: same maths, but fp16
+# training no longer overflows (Q.K reaches ~2e6 > fp16 max) and attention maps are not stored.
+# Attention weights are therefore not returned (None); nothing in songmidi uses them.
 # ruff: noqa
 
 import torch
@@ -144,8 +147,9 @@ class Decoder_SPEC2MIDI(nn.Module):
         midi_freq, attention_freq = self.layer_zero_freq(enc_spec, midi_freq)
         for layer_freq in self.layers_freq:
             midi_freq, attention_freq = layer_freq(enc_spec, midi_freq)
-        dim = attention_freq.shape
-        attention_freq = attention_freq.reshape([batch_size, self.n_frame, dim[1], dim[2], dim[3]])
+        if attention_freq is not None:
+            dim = attention_freq.shape
+            attention_freq = attention_freq.reshape([batch_size, self.n_frame, dim[1], dim[2], dim[3]])
         #midi_freq = [batch_size*n_frame, n_note, hid_dim] (8*128, 88, 256)
         #attention_freq = [batch_size, n_frame, n_heads, n_note, n_bin] (8, 128, 4, 88, 256)
 
@@ -309,13 +313,11 @@ class MultiHeadAttentionLayer(nn.Module):
         #K = [batch_size, n_heads, key_len, head_dim]
         #V = [batch_size, n_heads, value_len, head_dim]
 
-        energy = torch.matmul(Q, K.permute(0, 1, 3, 2)) / self.scale
-        #energy = [batch_size, n_heads, seq len, seq len]
-
-        attention = torch.softmax(energy, dim = -1)
-        #attention = [batch_size, n_heads, query_len, key_len]
-
-        x = torch.matmul(self.dropout(attention), V)
+        # softmax(Q.K^T / sqrt(head_dim)) with dropout, then . V  (fused; fp32 accumulation)
+        x = nn.functional.scaled_dot_product_attention(
+            Q, K, V, dropout_p=self.dropout.p if self.training else 0.0,
+            scale=1.0 / self.head_dim ** 0.5)
+        attention = None
         #x = [batch_size, n_heads, seq len, head_dim]
 
         x = x.permute(0, 2, 1, 3).contiguous()

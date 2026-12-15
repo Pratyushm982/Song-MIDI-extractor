@@ -20,11 +20,20 @@ class HFTTranscriber:
     name = "hft_pretrained"
 
     def __init__(self, ckpt: Path = CKPT_DIR / "hft_maestro.pt", batch_size: int = 4,
-                 device: str | None = None) -> None:
+                 device: str | None = None, net: torch.nn.Module | None = None,
+                 name: str | None = None) -> None:
+        """net: use an in-memory network (validation during training) instead of ckpt."""
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        if not ckpt.exists():
-            convert_checkpoint(OFFICIAL / "model_016_003.pkl", OFFICIAL / "parameter.json", ckpt)
-        self.net = load_pretrained(ckpt, self.device)
+        self.name = name or self.name
+        if net is not None:
+            self.net = net
+        else:
+            if not ckpt.exists():
+                if ckpt != CKPT_DIR / "hft_maestro.pt":
+                    raise FileNotFoundError(f"{ckpt} missing (train it on Kaggle, Phase 6)")
+                convert_checkpoint(OFFICIAL / "model_016_003.pkl", OFFICIAL / "parameter.json",
+                                   ckpt)
+            self.net = load_pretrained(ckpt, self.device)
         self.batch_size = batch_size
         self.mel = torchaudio.transforms.MelSpectrogram(
             sample_rate=CONFIG["sr"], n_fft=CONFIG["n_fft"], win_length=CONFIG["n_fft"],

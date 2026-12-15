@@ -12,6 +12,7 @@ import sys
 
 CPU_THREADS = 4
 GPU_FRACTION = 0.5  # 3 GB of the 6 GB RTX 4050
+ON_KAGGLE = "KAGGLE_KERNEL_RUN_TYPE" in os.environ  # Kaggle GPUs are not the laptop: no caps
 
 
 def limit_threads_env() -> None:
@@ -34,5 +35,5 @@ def limit_torch() -> None:
     import torch
 
     torch.set_num_threads(CPU_THREADS)
-    if torch.cuda.is_available():
+    if torch.cuda.is_available() and not ON_KAGGLE:
         torch.cuda.set_per_process_memory_fraction(GPU_FRACTION)

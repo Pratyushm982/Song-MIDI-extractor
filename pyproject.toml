@@ -23,6 +23,7 @@ dependencies = [
     "beat-this>=1.1.0",
     "demucs>=4.0.1",
     "scipy>=1.17.1",
+    "tensorboard>=2.22.0",
 ]
 
 [project.scripts]
@@ -64,7 +65,7 @@ addopts = "-ra"
 line-length = 100
 target-version = "py311"
 src = ["src", "tests"]
-extend-exclude = ["player", "data", "checkpoints", "runs"]
+extend-exclude = ["player", "data", "checkpoints", "runs", "kaggle/*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]

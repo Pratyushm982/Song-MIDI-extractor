@@ -79,3 +79,42 @@ def notes_to_rolls(notes: np.ndarray, n_frames: int, start: float = 0.0,
         if 0 <= off_f < n_frames:
             rolls["offset"][off_f, key] = 1.0
     return rolls
+
+
+def notes_to_hft_labels(notes: np.ndarray, n_frames: int, start: float = 0.0,
+                        fps: float = FPS, tolerance: int = 3) -> dict[str, np.ndarray]:
+    """hFT-Transformer training targets (port of Sony's corpus/conv_note2label.py).
+
+    onset/offset: soft triangles, 1.0 at the exact time, 0 at +-tolerance frames (50 ms).
+    frame: 1 from the onset frame to the offset frame inclusive.
+    velocity: int class 0-127 on frames where the onset value >= 0.5, else 0 (no onset).
+    An offset is not labelled when a same-pitch note starts at that exact time.
+    """
+    onset = np.zeros((n_frames, N_KEYS), np.float32)
+    offset = np.zeros((n_frames, N_KEYS), np.float32)
+    frame = np.zeros((n_frames, N_KEYS), np.float32)
+    velocity = np.zeros((n_frames, N_KEYS), np.int64)
+    starts = {(float(n[0]), int(n[2])) for n in notes}
+    lo, hi = start - (tolerance + 1) / fps, start + (n_frames + tolerance + 1) / fps
+
+    def ramp(t: float, key: int, target: np.ndarray, vel: int | None) -> None:
+        c = int(np.floor((t - start) * fps + 0.5))
+        for f in [*range(c, c + tolerance + 1), *range(c - 1, c - tolerance - 1, -1)]:
+            if not 0 <= f < n_frames:
+                continue
+            val = max(0.0, 1.0 - abs(start + f / fps - t) * fps / tolerance)
+            target[f, key] = max(target[f, key], val)
+            if vel is not None and target[f, key] >= 0.5 and (f >= c or velocity[f, key] == 0):
+                velocity[f, key] = vel
+
+    for on, off, pitch, vel in notes:
+        key = int(pitch) - MIN_PITCH
+        if not 0 <= key < N_KEYS or off < lo or on > hi:
+            continue
+        ramp(float(on), key, onset, int(vel))
+        on_f = int(np.floor((on - start) * fps + 0.5))
+        off_f = int(np.floor((off - start) * fps + 0.5))
+        frame[max(on_f, 0):max(min(off_f + 1, n_frames), 0), key] = 1.0
+        if (float(off), int(pitch)) not in starts:
+            ramp(float(off), key, offset, None)
+    return {"onset": onset, "offset": offset, "frame": frame, "velocity": velocity}

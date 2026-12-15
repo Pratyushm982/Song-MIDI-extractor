@@ -13,6 +13,17 @@ def _hft() -> Transcriber:
     return HFTTranscriber()
 
 
+def _hft_ckpt(name: str, path: str) -> Callable[[], Transcriber]:
+    def make() -> Transcriber:
+        from pathlib import Path
+
+        from songmidi.inference.hft_runner import HFTTranscriber
+
+        return HFTTranscriber(ckpt=Path(path), name=name)
+
+    return make
+
+
 def _basic_pitch() -> Transcriber:
     from songmidi.inference.basic_pitch_runner import BasicPitchTranscriber
 
@@ -22,6 +33,9 @@ def _basic_pitch() -> Transcriber:
 MODELS: dict[str, Callable[[], Transcriber]] = {
     "hft_pretrained": _hft,
     "basic_pitch": _basic_pitch,
+    # Phase 6: our fine-tuned checkpoints (trained on Kaggle, copied into checkpoints/)
+    "hft_finetuned": _hft_ckpt("hft_finetuned", "checkpoints/hft_finetuned/best.pt"),
+    "hft_stage_a": _hft_ckpt("hft_stage_a", "checkpoints/hft_finetuned/stage_a/best.pt"),
 }
 
 

@@ -1,7 +1,7 @@
 """Grid-search the ghost-note filter (min duration x min velocity) on MAESTRO validation.
 
 A note is dropped only if it is BOTH shorter than min_duration AND quieter than min_velocity.
-uv run python scripts/tune_ghost_filter.py [n_pieces]
+uv run python scripts/tune_ghost_filter.py [n_pieces] [model]  (default hft_pretrained)
 """
 
 import itertools
@@ -18,14 +18,15 @@ from songmidi.audio.io import load_audio  # noqa: E402
 from songmidi.data.dataset import pick_subset, read_manifest  # noqa: E402
 from songmidi.data.labels import midi_to_notes  # noqa: E402
 from songmidi.eval.metrics import score  # noqa: E402
-from songmidi.inference.hft_runner import HFTTranscriber  # noqa: E402
+from songmidi.models.registry import get_model  # noqa: E402
 from songmidi.pipeline.postprocess import decode_notes, filter_ghost_notes  # noqa: E402
 from songmidi.types import SAMPLE_RATE  # noqa: E402
 
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 pieces = pick_subset(read_manifest("data/processed/maestro/manifest.csv", "validation"), n)
 resources.limit_torch()
-model = HFTTranscriber()
+model = get_model(sys.argv[2] if len(sys.argv) > 2 else "hft_pretrained")
+print(f"model: {model.name}", flush=True)
 cached = []
 for k, p in enumerate(pieces, 1):
     est = decode_notes(model.transcribe(load_audio(p["audio"]), SAMPLE_RATE))

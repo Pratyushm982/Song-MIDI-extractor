@@ -124,7 +124,7 @@ def data_robust(
 def eval_cmd(
     config: Path = typer.Option(Path("configs/eval/benchmark.yaml"), help="Benchmark config."),
     subset: int | None = typer.Option(None, help="Score only N pieces spread over the split."),
-    testset: str = typer.Option("maestro", help="maestro | robust"),
+    testset: str = typer.Option("maestro", help="maestro | robust | maestro,robust"),
     models: str | None = typer.Option(None, help="Comma-separated, e.g. hft_pretrained"),
 ) -> None:
     """Score the configured models with mir_eval and write results CSVs."""
@@ -132,8 +132,28 @@ def eval_cmd(
 
     from songmidi.eval.benchmark import run
 
-    run(yaml.safe_load(config.read_text(encoding="utf-8")), subset=subset, testset=testset,
-        models=models.split(",") if models else None, echo=typer.echo)
+    cfg = yaml.safe_load(config.read_text(encoding="utf-8"))
+    for name in testset.split(","):
+        run(cfg, subset=subset, testset=name, models=models.split(",") if models else None,
+            echo=typer.echo)
+
+
+@app.command("train")
+def train_cmd(
+    config: Path = typer.Option(Path("configs/train/hft_finetune.yaml"), help="Train config."),
+    overfit_test: bool = typer.Option(False, help="Quick bug check: memorise 10 segments."),
+    allow_laptop: bool = typer.Option(False, help="Allow real training on the laptop (D24)."),
+    resume: bool = typer.Option(False, help="Continue from <stage>/last.pt."),
+) -> None:
+    """Fine-tune hFT-Transformer (Phase 6). Real training runs on Kaggle."""
+    import yaml
+
+    from songmidi.train.hft import run
+
+    res = run(yaml.safe_load(config.read_text(encoding="utf-8")), overfit_test=overfit_test,
+              allow_laptop=allow_laptop, resume=resume, echo=typer.echo)
+    if overfit_test and not res["pass"]:
+        raise typer.Exit(1)
 
 
 if __name__ == "__main__":
