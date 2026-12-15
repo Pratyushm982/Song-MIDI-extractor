@@ -21,9 +21,9 @@ overfit:                  # laptop bug check: memorise 10 fixed segments
   max_loss_ratio: 0.5     # pass when the final loss is below half the starting loss
 stages:
   - name: stage_a         # frequency-axis blocks frozen; time-axis transformer + heads train
-    freeze: ['^encoder\.', '^decoder\..*_freq']
+    freeze: ['^encoder_spec2midi\.', '^decoder_spec2midi\..*_freq']
     steps: 3000
-    batch_size: 8
+    batch_size: 4   # 8 ran out of memory on a 15 GB T4 (~1.9 GB per clip)
     num_workers: 4
     lr: 1.0e-4
     warmup: 200
@@ -34,7 +34,7 @@ stages:
   - name: stage_b         # everything trains, low learning rate, starts from stage A's best
     freeze: []
     steps: 8000
-    batch_size: 8
+    batch_size: 4   # 8 ran out of memory on a 15 GB T4 (~1.9 GB per clip)
     num_workers: 4
     lr: 2.0e-5
     warmup: 300

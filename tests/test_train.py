@@ -89,3 +89,23 @@ def test_fused_attention_matches_original_formula():
     ref = torch.softmax(Q @ K.transpose(-1, -2) / 4.0, -1) @ V  # Sony's original
     ref = layer.fc_o(ref.permute(0, 2, 1, 3).reshape(2, -1, 64))
     assert torch.allclose(x, ref, atol=1e-5)
+
+
+def test_stage_freeze_patterns_match_real_model():
+    from pathlib import Path
+
+    import pytest
+    import yaml
+
+    from songmidi.train.hft import freeze, load_net
+
+    ck = Path("checkpoints/hft_pretrained/hft_maestro.pt")
+    if not ck.exists():
+        pytest.skip("pretrained checkpoint not downloaded")
+    cfg = yaml.safe_load(Path("configs/train/hft_finetune.yaml").read_text(encoding="utf-8"))
+    net, _ = load_net(ck, torch.device("cpu"))
+    for stage in cfg["stages"]:
+        trainable, n_all = freeze(net, stage.get("freeze", []))
+        assert (trainable < n_all) == bool(stage.get("freeze"))
+    with pytest.raises(ValueError):
+        freeze(net, ["^no_such_module\\."])

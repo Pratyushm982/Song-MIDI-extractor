@@ -67,6 +67,10 @@ def save_net(net: torch.nn.Module, params: dict, path: Path, meta: dict) -> None
 
 def freeze(net: torch.nn.Module, patterns: list[str]) -> tuple[int, int]:
     """requires_grad=False for parameters whose name matches any regex. Returns (trainable, all)."""
+    names = [n for n, _ in net.named_parameters()]
+    unused = [pat for pat in patterns if not any(re.search(pat, n) for n in names)]
+    if unused:  # a typo here silently trains everything (Kaggle OOM, Phase 6)
+        raise ValueError(f"freeze patterns match no parameter: {unused}")
     for name, p in net.named_parameters():
         p.requires_grad = not any(re.search(pat, name) for pat in patterns)
     n_all = sum(p.numel() for p in net.parameters())
