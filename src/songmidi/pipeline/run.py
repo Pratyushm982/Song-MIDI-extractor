@@ -13,16 +13,18 @@ import numpy as np
 import torch
 
 from songmidi.audio.io import load_mix, to_mono_resampled
+from songmidi.models.registry import MODELS as MODELS  # re-exported for server/
 from songmidi.models.registry import get_model
 from songmidi.pipeline.beats import track_beats
 from songmidi.pipeline.export import write_midi
-from songmidi.pipeline.hands_rule import split_hands
+from songmidi.pipeline.hands_model import get_hand_splitter
 from songmidi.pipeline.postprocess import decode_notes, filter_ghost_notes
 from songmidi.pipeline.separate import get_separator
 from songmidi.types import SAMPLE_RATE
 
 LIBRARY = Path("data/library")
-GHOST = {"min_duration": 0.05, "min_velocity": 20}  # see Plan/progress.md Phase 4 tuning
+# Phase 6 tuning: no setting helps either model; this one costs <0.001 F1
+GHOST = {"min_duration": 0.05, "min_velocity": 20}
 
 
 def song_id(path: Path) -> str:
@@ -44,9 +46,12 @@ def _free_gpu() -> None:
         torch.cuda.empty_cache()
 
 
-def transcribe_song(song: Path, model: str = "hft_pretrained",
+def transcribe_song(song: Path, model: str = "hft_finetuned",
                     separator: str | None = "bs_roformer", library: Path = LIBRARY,
-                    echo: Callable[[str], None] = print) -> Path:
+                    echo: Callable[[str], None] = print,
+                    stage: Callable[[str], None] = lambda name: None,
+                    hands: str = "model") -> Path:
+    """`stage` is told each step as it starts (separating, transcribing, beats, hands, export)."""
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if device == "cuda":
         torch.cuda.reset_peak_memory_stats()
@@ -59,6 +64,7 @@ def transcribe_song(song: Path, model: str = "hft_pretrained",
     times["load"] = time.perf_counter() - t
 
     t = time.perf_counter()
+    stage("separating")
     if separator:
         stem_path = out_dir / f"piano_{separator}.wav"
         if stem_path.exists():
@@ -74,6 +80,7 @@ def transcribe_song(song: Path, model: str = "hft_pretrained",
     times["separate"] = time.perf_counter() - t
 
     t = time.perf_counter()
+    stage("transcribing")
     net = get_model(model)
     pred = net.transcribe(to_mono_resampled(stem, stem_sr), SAMPLE_RATE)
     del net
@@ -83,13 +90,18 @@ def transcribe_song(song: Path, model: str = "hft_pretrained",
     times["transcribe"] = time.perf_counter() - t
 
     t = time.perf_counter()
+    stage("beats")
     beats, downbeats = track_beats(mix, sr, device)
     _free_gpu()
     times["beats"] = time.perf_counter() - t
 
     t = time.perf_counter()
-    right = split_hands(notes)
-    label = f"songmidi model={model} separator={separator or 'none'} version={_git_sha()}"
+    stage("hands")
+    hands_used, split = get_hand_splitter(hands, echo=echo)
+    right = split(notes)
+    stage("export")
+    label = (f"songmidi model={model} hands={hands_used} separator={separator or 'none'} "
+             f"version={_git_sha()}")
     midi_path = write_midi(out_dir / f"{model}.mid", notes, right, beats, downbeats, label)
     times["hands+export"] = time.perf_counter() - t
 

@@ -24,6 +24,10 @@ dependencies = [
     "demucs>=4.0.1",
     "scipy>=1.17.1",
     "tensorboard>=2.22.0",
+    "fastapi>=0.168.1",
+    "uvicorn>=0.58.0",
+    "python-multipart>=0.0.34",
+    "partitura>=1.9.1",
 ]
 
 [project.scripts]
@@ -31,6 +35,7 @@ songmidi = "songmidi.cli:app"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pytest>=8.0",
     "ruff>=0.6",
 ]

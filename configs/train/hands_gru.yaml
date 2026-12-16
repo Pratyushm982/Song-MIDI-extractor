@@ -1,0 +1,26 @@
+# Phase 11: learned left/right hand split (BiGRU over notes). Train on Kaggle (D24, D30).
+task: hands
+data:
+  asap_root: data/raw/asap          # git clone https://github.com/CPJKU/asap-dataset (CC BY-NC-SA 4.0)
+  out: data/processed/hands/hands.npz
+model:
+  emb: 32
+  hidden: 128
+  layers: 2
+  dropout: 0.2
+train:
+  steps: 8000
+  batch_size: 32
+  window: 256        # notes per training window
+  lr: 0.002
+  warmup: 200
+  weight_decay: 0.01
+  clip: 1.0
+  amp: false         # GRU in fp32: the model is tiny
+  eval_every: 500
+  patience: 6        # evaluations without improvement
+  log_every: 100
+  num_workers: 0
+out: checkpoints/hands_gru
+runs: runs/hands_gru
+results: results/hands.csv

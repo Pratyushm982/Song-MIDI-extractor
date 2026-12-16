@@ -97,15 +97,38 @@ def data_maestro(
 @app.command()
 def transcribe(
     song: Path = typer.Argument(..., exists=True, dir_okay=False, help="Audio file."),
-    model: str = typer.Option("hft_pretrained", help="Transcription model."),
+    model: str = typer.Option("hft_finetuned", help="Transcription model."),
     separator: str = typer.Option("bs_roformer", help="bs_roformer | htdemucs_6s"),
     no_separate: bool = typer.Option(False, "--no-separate", help="Solo piano: skip separation."),
+    hands: str = typer.Option("model", help="model (learned, Phase 11) | rule"),
 ) -> None:
     """Song -> two-hand MIDI in data/library/<song>/."""
     from songmidi.pipeline.run import transcribe_song
 
     transcribe_song(song, model=model, separator=None if no_separate else separator,
-                    echo=typer.echo)
+                    echo=typer.echo, hands=hands)
+
+
+@app.command()
+def serve(
+    port: int = typer.Option(8000, help="Port on this computer."),
+    open_browser: bool = typer.Option(True, "--open/--no-open", help="Open the player."),
+) -> None:
+    """Local app: upload songs in the browser (only this computer can reach it)."""
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    from songmidi.server.app import PLAYER_DIST, create_app
+
+    if not (PLAYER_DIST / "index.html").exists():
+        typer.echo("player not built yet: run  npm --prefix player run build  (API still starts)")
+    url = f"http://127.0.0.1:{port}"
+    if open_browser:
+        threading.Timer(1.5, webbrowser.open, [url]).start()
+    typer.echo(f"Song MIDI at {url}  (Ctrl+C to stop)")
+    uvicorn.run(create_app(), host="127.0.0.1", port=port, log_level="warning")
 
 
 @data_app.command("robust")
@@ -118,6 +141,36 @@ def data_robust(
     from songmidi.data.render import build_robust
 
     build_robust(yaml.safe_load(config.read_text(encoding="utf-8")), echo=typer.echo)
+
+
+@data_app.command("hands")
+def data_hands(
+    config: Path = typer.Option(Path("configs/train/hands_gru.yaml"), help="Hands config."),
+    limit: int | None = typer.Option(None, help="Only the first N performances (quick test)."),
+) -> None:
+    """ASAP scores + performances -> per-note left/right labels (Phase 11)."""
+    import yaml
+
+    from songmidi.data.hands_data import build_hands
+
+    build_hands(yaml.safe_load(config.read_text(encoding="utf-8"))["data"], limit=limit,
+                echo=typer.echo)
+
+
+@app.command("eval-hands")
+def eval_hands(
+    config: Path = typer.Option(Path("configs/train/hands_gru.yaml"), help="Hands config."),
+    split: str = typer.Option("test", help="valid | test"),
+) -> None:
+    """Hand accuracy: middle-C split vs rules vs learned model -> results/hands.csv."""
+    import yaml
+
+    from songmidi.train.hands import evaluate, load_hands_net, write_results
+
+    cfg = yaml.safe_load(config.read_text(encoding="utf-8"))
+    ck = Path(cfg["out"]) / "best.pt"
+    net = load_hands_net(ck) if ck.exists() else None
+    write_results(evaluate(cfg, net, split, echo=typer.echo), Path(cfg["results"]))
 
 
 @app.command("eval")
@@ -145,12 +198,16 @@ def train_cmd(
     allow_laptop: bool = typer.Option(False, help="Allow real training on the laptop (D24)."),
     resume: bool = typer.Option(False, help="Continue from <stage>/last.pt."),
 ) -> None:
-    """Fine-tune hFT-Transformer (Phase 6). Real training runs on Kaggle."""
+    """Train from a config: hFT fine-tuning (Phase 6) or the hand model (Phase 11). Kaggle."""
     import yaml
 
-    from songmidi.train.hft import run
+    cfg = yaml.safe_load(config.read_text(encoding="utf-8"))
+    if cfg.get("task") == "hands":  # Phase 11 hand model
+        from songmidi.train.hands import run
+    else:
+        from songmidi.train.hft import run
 
-    res = run(yaml.safe_load(config.read_text(encoding="utf-8")), overfit_test=overfit_test,
+    res = run(cfg, overfit_test=overfit_test,
               allow_laptop=allow_laptop, resume=resume, echo=typer.echo)
     if overfit_test and not res["pass"]:
         raise typer.Exit(1)

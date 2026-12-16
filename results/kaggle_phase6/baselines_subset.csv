@@ -1,0 +1,4 @@
+model,pieces,note_p,note_r,note_f1,note_offset_f1,note_offset_velocity_f1,frame_f1
+hft_pretrained,20,0.9952,0.9496,0.9713,0.9052,0.8922,0.9317
+hft_stage_a,20,0.9963,0.9440,0.9688,0.8996,0.8825,0.9276
+hft_finetuned,20,0.9952,0.9422,0.9673,0.8966,0.8770,0.9253

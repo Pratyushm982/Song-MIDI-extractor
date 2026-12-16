@@ -1,0 +1,32 @@
+model: hft_pretrained
+[1/10] MIDI-UNPROCESSED_04-05_R1_2014_MID--AUDIO_04_R1_2014_wav--3
+[2/10] MIDI-Unprocessed_055_PIANO055_MID--AUDIO-split_07-07-17_Pian
+[3/10] MIDI-Unprocessed_07_R1_2008_01-04_ORIG_MID--AUDIO_07_R1_2008
+[4/10] MIDI-Unprocessed_09_R1_2006_01-04_ORIG_MID--AUDIO_09_R1_2006
+[5/10] MIDI-Unprocessed_15_R2_2008_01-04_ORIG_MID--AUDIO_15_R2_2008
+[6/10] MIDI-Unprocessed_17_R1_2008_01-04_ORIG_MID--AUDIO_17_R1_2008
+[7/10] MIDI-Unprocessed_R1_D1-9-12_mid--AUDIO-from_mp3_10_R1_2015_w
+[8/10] MIDI-Unprocessed_Recital5-7_MID--AUDIO_05_R1_2018_wav--3
+[9/10] MIDI-Unprocessed_XP_11_R1_2004_03-04_ORIG_MID--AUDIO_11_R1_2
+[10/10] ORIG-MIDI_03_7_10_13_Group_MID--AUDIO_15_R3_2013_wav--2
+min_dur  min_vel  note_f1  note_offset_f1  removed
+   0.00        0  0.9460          0.8593        0
+   0.00       10  0.9460          0.8593        0
+   0.00       20  0.9460          0.8593        0
+   0.00       30  0.9460          0.8593        0
+   0.00       40  0.9460          0.8593        0
+   0.03        0  0.9460          0.8593        0
+   0.03       10  0.9460          0.8593        0
+   0.03       20  0.9460          0.8593        0
+   0.03       30  0.9460          0.8593        0
+   0.03       40  0.9460          0.8593        1
+   0.05        0  0.9460          0.8593        0
+   0.05       10  0.9460          0.8593        0
+   0.05       20  0.9460          0.8592        2
+   0.05       30  0.9459          0.8592       10
+   0.05       40  0.9454          0.8587       98
+   0.08        0  0.9460          0.8593        0
+   0.08       10  0.9460          0.8593        0
+   0.08       20  0.9459          0.8592        6
+   0.08       30  0.9457          0.8590       36
+   0.08       40  0.9443          0.8576      267
