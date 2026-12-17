@@ -197,18 +197,24 @@ def train_cmd(
     overfit_test: bool = typer.Option(False, help="Quick bug check: memorise 10 segments."),
     allow_laptop: bool = typer.Option(False, help="Allow real training on the laptop (D24)."),
     resume: bool = typer.Option(False, help="Continue from <stage>/last.pt."),
+    max_hours: float | None = typer.Option(None, help="Stop after this many hours (own_crnn)."),
 ) -> None:
-    """Train from a config: hFT fine-tuning (Phase 6) or the hand model (Phase 11). Kaggle."""
+    """Train from a config: hFT fine-tune (6), hand model (11), own CRNN (12-13). On Kaggle."""
     import yaml
 
     cfg = yaml.safe_load(config.read_text(encoding="utf-8"))
+    extra = {}
     if cfg.get("task") == "hands":  # Phase 11 hand model
         from songmidi.train.hands import run
+    elif cfg.get("task") == "crnn":  # Phase 12-13 own model
+        from songmidi.train.crnn import run
+
+        extra["max_hours"] = max_hours
     else:
         from songmidi.train.hft import run
 
     res = run(cfg, overfit_test=overfit_test,
-              allow_laptop=allow_laptop, resume=resume, echo=typer.echo)
+              allow_laptop=allow_laptop, resume=resume, echo=typer.echo, **extra)
     if overfit_test and not res["pass"]:
         raise typer.Exit(1)
 

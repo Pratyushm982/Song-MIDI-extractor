@@ -1,0 +1,42 @@
+# Phase 12: our own Onsets-and-Frames-style CRNN, trained from scratch (D31).
+# Kaggle:  songmidi train --config configs/train/own_crnn.yaml --max-hours 2.5
+# Laptop:  songmidi train --config configs/train/own_crnn.yaml --overfit-test   (only this)
+task: crnn
+data:
+  maestro_manifest: data/processed/maestro/manifest.csv   # 10.2 h train subset (Phase 2)
+  segment_seconds: 10.0
+  augment: false            # Phase 13 turns on the Phase 5 room/EQ/noise/codec chain
+model:
+  channels: 48
+  features: 512
+  hidden: 128
+  dropout: 0.25
+  max_len: 4096             # longest CQT kernel (samples); see audio/features.py
+validation:
+  pieces: 6                 # MAESTRO validation pieces
+  seconds: 60               # first minute of each (keeps validation ~1 min)
+overfit:                    # laptop bug check: memorise 8 fixed segments
+  segments: 8
+  batch_size: 2
+  num_workers: 0
+  dropout: 0.0
+  steps: 1200               # ~4 min on the laptop (0.18 s/step, 0.7 GB)
+  lr: 1.0e-3
+  warmup: 20
+  log_every: 100
+  max_loss_ratio: 0.5
+  min_note_f1: 0.8           # decoded notes in eval mode must match the memorised labels
+train:
+  steps: 30000              # the --max-hours limit usually ends it first
+  batch_size: 16
+  num_workers: 4
+  lr: 6.0e-4
+  warmup: 500
+  weight_decay: 0.0
+  clip: 3.0
+  onset_weight: 1.0
+  eval_every: 1000
+  patience: 8
+  log_every: 100
+out: checkpoints/own_crnn
+runs: runs/own_crnn

@@ -60,7 +60,8 @@ def fit(net: torch.nn.Module, batches: Iterator[dict], forward: Callable, loss_f
     """Train until stage["steps"] or early stop. validate() returns metrics with a "score"
     (higher is better); the best score's weights go to out_dir/best.pt via save_best.
 
-    stage keys: steps, lr, warmup, eval_every, patience, log_every, clip, weight_decay."""
+    stage keys: steps, lr, warmup, eval_every, patience, log_every, clip, weight_decay,
+    max_hours (optional: stop after this much wall time, with a last validation)."""
     device = next(net.parameters()).device
     params = [p for p in net.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=stage["lr"], weight_decay=stage.get("weight_decay", 0.0))
@@ -107,7 +108,13 @@ def fit(net: torch.nn.Module, batches: Iterator[dict], forward: Callable, loss_f
     net.train()
     losses: list[float] = []
     t0, log_every = time.perf_counter(), stage.get("log_every", 50)
+    started, max_s = time.perf_counter(), stage.get("max_hours", math.inf) * 3600
     while step < stage["steps"]:
+        if time.perf_counter() - started > max_s:
+            echo(f"time limit: {stage['max_hours']} h reached at step {step}")
+            if validate and step % stage["eval_every"]:
+                evaluate()  # score the last weights too, so nothing trained is lost
+            break
         batch = next(batches)
         with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
             out = forward(batch)
