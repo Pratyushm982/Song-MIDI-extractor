@@ -72,3 +72,24 @@ def test_fit_stops_at_the_time_limit(tmp_path: Path) -> None:
               tmp_path / "ck", tmp_path / "log", save_best=lambda p: None,
               echo=lambda s: None)
     assert 0 < res["steps"] < 10**9
+
+
+def test_recentre_makes_the_tuned_threshold_act_at_half() -> None:
+    from songmidi.inference.base import FramePredictions
+    from songmidi.inference.crnn_runner import recentre
+    from songmidi.pipeline.postprocess import decode_notes
+
+    rng = np.random.default_rng(0)
+    p = rng.random((400, 88)).astype(np.float32) ** 4  # mostly low, some peaks
+    r = recentre(p, 0.3)
+    order = np.argsort(p.ravel())
+    assert np.all(np.diff(r.ravel()[order]) >= 0)  # monotonic: peaks stay peaks
+    assert np.allclose(recentre(np.array([0.3], np.float32), 0.3), 0.5)
+    vel = np.full_like(p, 64.0)
+    tuned = decode_notes(FramePredictions(p, p, p, vel, FPS), thr_onset=0.3, thr_frame=0.3)
+    shifted = decode_notes(FramePredictions(r, r, p, vel, FPS), thr_frame=0.5)
+    # same onsets (start times and pitches); only the sub-frame refinement may differ slightly
+    assert len(tuned) == len(shifted)
+    tuned, shifted = (n[np.lexsort((n[:, 0], n[:, 2]))] for n in (tuned, shifted))  # by pitch
+    assert np.array_equal(tuned[:, 2], shifted[:, 2])
+    assert np.abs(tuned[:, 0] - shifted[:, 0]).max() < 1 / FPS

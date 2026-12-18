@@ -1,0 +1,7 @@
+testset,model,pieces,note_p,note_r,note_f1,note_offset_f1,note_offset_velocity_f1,frame_f1
+maestro,hft_pretrained,20,0.9952,0.9496,0.9713,0.9052,0.8922,0.9317
+maestro,hft_stage_a,20,0.9963,0.9440,0.9688,0.8996,0.8825,0.9276
+maestro,hft_finetuned,20,0.9952,0.9422,0.9673,0.8966,0.8770,0.9253
+robust,hft_pretrained,20,0.9311,0.9044,0.9154,0.6402,0.4631,0.7454
+robust,hft_stage_a,20,0.9711,0.8903,0.9274,0.7477,0.5146,0.8293
+robust,hft_finetuned,20,0.9774,0.9054,0.9387,0.7935,0.5913,0.8610

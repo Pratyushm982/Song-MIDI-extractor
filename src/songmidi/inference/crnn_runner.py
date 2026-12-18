@@ -15,11 +15,22 @@ from songmidi.types import FPS, HOP_LENGTH, SAMPLE_RATE
 CHUNK_SECONDS = 20.0  # shortcut: chunks are joined without overlap; fine for a 20 s GRU context
 
 
-def load_crnn(path: Path, device: str) -> OwnCRNN:
+def load_crnn(path: Path, device: str) -> tuple[OwnCRNN, dict]:
+    """The model and its tuned thresholds ({} for checkpoints saved before Phase 13)."""
     ck = torch.load(path, map_location=device, weights_only=False)
     net = OwnCRNN(**ck.get("params", {})).to(device)
     net.load_state_dict(ck["model"])
-    return net.eval()
+    return net.eval(), ck.get("thresholds", {})
+
+
+def recentre(p: np.ndarray, thr: float) -> np.ndarray:
+    """Monotonic remap that moves probability thr to 0.5 (logit(p) - logit(thr)), so the shared
+    decoder's 0.5 threshold acts as the tuned one; peaks and ordering are unchanged."""
+    if thr == 0.5:
+        return p
+    p = np.clip(p, 1e-7, 1 - 1e-7)
+    odds = p / (1 - p) * (1 - thr) / thr
+    return (odds / (1 + odds)).astype(np.float32)
 
 
 class CRNNTranscriber:
@@ -27,7 +38,10 @@ class CRNNTranscriber:
                  device: str | None = None, name: str = "own_crnn") -> None:
         self.name = name
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.net = net if net is not None else load_crnn(ckpt, self.device)
+        self.thresholds: dict = {}
+        if net is None:
+            net, self.thresholds = load_crnn(ckpt, self.device)
+        self.net = net
 
     @torch.no_grad()
     def transcribe(self, audio: np.ndarray, sr: int) -> FramePredictions:
@@ -49,4 +63,6 @@ class CRNNTranscriber:
             outs["velocity"].append(o["velocity"].float()[0].cpu().numpy() * 127)
         self.net.train(was_training)
         cat = {k: np.concatenate(v)[:n_frames] for k, v in outs.items()}
+        for k in ("onset", "frame"):
+            cat[k] = recentre(cat[k], self.thresholds.get(k, 0.5))
         return FramePredictions(cat["onset"], cat["frame"], cat["offset"], cat["velocity"], FPS)

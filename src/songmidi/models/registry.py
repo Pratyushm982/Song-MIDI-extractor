@@ -24,13 +24,13 @@ def _hft_ckpt(name: str, path: str) -> Callable[[], Transcriber]:
     return make
 
 
-def _crnn(path: str) -> Callable[[], Transcriber]:
+def _crnn(name: str, path: str) -> Callable[[], Transcriber]:
     def make() -> Transcriber:
         from pathlib import Path
 
         from songmidi.inference.crnn_runner import CRNNTranscriber
 
-        return CRNNTranscriber(ckpt=Path(path))
+        return CRNNTranscriber(ckpt=Path(path), name=name)
 
     return make
 
@@ -47,8 +47,9 @@ MODELS: dict[str, Callable[[], Transcriber]] = {
     # Phase 6: our fine-tuned checkpoints (trained on Kaggle, copied into checkpoints/)
     "hft_finetuned": _hft_ckpt("hft_finetuned", "checkpoints/hft_finetuned/best.pt"),
     "hft_stage_a": _hft_ckpt("hft_stage_a", "checkpoints/hft_finetuned/stage_a/best.pt"),
-    # Phase 12-13: our own CRNN, trained from scratch on Kaggle
-    "own_crnn": _crnn("checkpoints/own_crnn/best.pt"),
+    # Phase 12-13: our own CRNN, trained from scratch on Kaggle (full run, Phase 12 short run)
+    "own_crnn": _crnn("own_crnn", "checkpoints/own_crnn_full/best.pt"),
+    "own_crnn_short": _crnn("own_crnn_short", "checkpoints/own_crnn/best.pt"),
 }
 
 
