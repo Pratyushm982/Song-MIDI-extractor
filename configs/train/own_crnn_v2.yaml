@@ -1,0 +1,55 @@
+# Own CRNN v2 (D33): fixes what the error analysis of own_crnn found (underfitting, missed bass
+# and quiet notes, unsure onsets, noisy validation). Same 40 h of data as own_crnn_full.
+# Kaggle:  songmidi train --config configs/train/own_crnn_v2.yaml --max-hours 8.5
+task: crnn
+arch: harmonic              # HarmonicCRNN: two CQTs x 8 harmonics, residual convs, 2-layer GRUs
+multi_gpu: true             # uses both T4s when the session has two
+data:
+  maestro_manifest: data/processed/maestro/manifest.csv   # 40 h train subset on Kaggle
+  segment_seconds: 10.0
+  robust_manifest: data/processed/robust/manifest.csv     # other pianos (Phase 5)
+  labels: soft              # onset/offset triangles over +-50 ms instead of one frame
+  mix: {clean: 0.4, augmented: 0.3, robust: 0.3}
+model:
+  channels: 48
+  features: 768
+  hidden: 128               # wider GRUs are ~15x slower; depth instead
+  layers: 2
+  dropout: 0.15             # the first model underfitted (train F1 0.93)
+validation:
+  sets:                     # score = mean note F1 over the sets
+    maestro: data/processed/maestro/manifest.csv
+    robust: data/processed/robust/manifest.csv
+  pieces: 10                # per set (6 was noisy)
+  seconds: 60
+  onset_grid: [0.3, 0.4, 0.5]   # each checkpoint counts with its best onset threshold
+overfit:
+  segments: 8
+  batch_size: 2
+  num_workers: 0
+  dropout: 0.0
+  steps: 800
+  lr: 1.0e-3
+  warmup: 20
+  log_every: 100
+  max_loss_ratio: 0.6       # soft labels have a loss floor above 0
+  min_note_f1: 0.8
+train:
+  steps: 60000              # upper limit; the LR decay follows the clock (lr_by_time)
+  lr_by_time: true
+  batch_size: 32            # 16 per GPU
+  num_workers: 4
+  lr: 8.0e-4
+  warmup: 500
+  weight_decay: 0.0
+  clip: 3.0
+  onset_weight: 1.0
+  ema: 0.999                # averaged weights are validated and saved
+  eval_every: 2000          # no early stop: the last part of the LR decay helps most
+  log_every: 100
+thresholds:                 # onset by note F1, then frame + offset by note-with-offset F1
+  onset: [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55]
+  frame: [0.2, 0.3, 0.4, 0.5, 0.6]
+  offset: [0.2, 0.3, 0.4, 0.5, 0.6]
+out: checkpoints/own_crnn_v2
+runs: runs/own_crnn_v2

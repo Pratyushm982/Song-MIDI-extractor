@@ -1,0 +1,9 @@
+testset,model,pieces,note_p,note_r,note_f1,note_offset_f1,note_offset_velocity_f1,frame_f1
+maestro,basic_pitch,20,0.7459,0.6413,0.6807,0.2324,0.1123,0.6381
+maestro,own_crnn_short,20,0.9809,0.6665,0.7837,0.5871,0.5500,0.7158
+maestro,own_crnn,20,0.9415,0.8375,0.8844,0.6910,0.6223,0.8272
+maestro,hft_pretrained,20,0.9952,0.9496,0.9713,0.9052,0.8922,0.9317
+maestro,hft_finetuned,20,0.9952,0.9422,0.9673,0.8966,0.8770,0.9253
+robust,own_crnn,20,0.9135,0.7870,0.8415,0.4702,0.3633,0.6083
+robust,hft_pretrained,20,0.9311,0.9044,0.9154,0.6402,0.4631,0.7454
+robust,hft_finetuned,20,0.9774,0.9054,0.9387,0.7935,0.5913,0.8610

@@ -9,16 +9,16 @@ import torch
 
 from songmidi.audio.io import to_mono_resampled
 from songmidi.inference.base import FramePredictions
-from songmidi.models.crnn import OwnCRNN
+from songmidi.models.crnn import ARCHS
 from songmidi.types import FPS, HOP_LENGTH, SAMPLE_RATE
 
 CHUNK_SECONDS = 20.0  # shortcut: chunks are joined without overlap; fine for a 20 s GRU context
 
 
-def load_crnn(path: Path, device: str) -> tuple[OwnCRNN, dict]:
+def load_crnn(path: Path, device: str) -> tuple[torch.nn.Module, dict]:
     """The model and its tuned thresholds ({} for checkpoints saved before Phase 13)."""
     ck = torch.load(path, map_location=device, weights_only=False)
-    net = OwnCRNN(**ck.get("params", {})).to(device)
+    net = ARCHS[ck.get("arch", "crnn")](**ck.get("params", {})).to(device)
     net.load_state_dict(ck["model"])
     return net.eval(), ck.get("thresholds", {})
 
@@ -34,7 +34,7 @@ def recentre(p: np.ndarray, thr: float) -> np.ndarray:
 
 
 class CRNNTranscriber:
-    def __init__(self, ckpt: Path | None = None, net: OwnCRNN | None = None,
+    def __init__(self, ckpt: Path | None = None, net: torch.nn.Module | None = None,
                  device: str | None = None, name: str = "own_crnn") -> None:
         self.name = name
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -63,6 +63,6 @@ class CRNNTranscriber:
             outs["velocity"].append(o["velocity"].float()[0].cpu().numpy() * 127)
         self.net.train(was_training)
         cat = {k: np.concatenate(v)[:n_frames] for k, v in outs.items()}
-        for k in ("onset", "frame"):
+        for k in ("onset", "offset", "frame"):
             cat[k] = recentre(cat[k], self.thresholds.get(k, 0.5))
         return FramePredictions(cat["onset"], cat["frame"], cat["offset"], cat["velocity"], FPS)

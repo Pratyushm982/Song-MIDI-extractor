@@ -49,6 +49,7 @@ MODELS: dict[str, Callable[[], Transcriber]] = {
     "hft_stage_a": _hft_ckpt("hft_stage_a", "checkpoints/hft_finetuned/stage_a/best.pt"),
     # Phase 12-13: our own CRNN, trained from scratch on Kaggle (full run, Phase 12 short run)
     "own_crnn": _crnn("own_crnn", "checkpoints/own_crnn_full/best.pt"),
+    "own_crnn_v2": _crnn("own_crnn_v2", "checkpoints/own_crnn_v2/best.pt"),  # D33
     "own_crnn_short": _crnn("own_crnn_short", "checkpoints/own_crnn/best.pt"),
 }
 

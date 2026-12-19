@@ -1,0 +1,7 @@
+split,method,accuracy,performances,notes
+valid,middle_c,0.8396,38,92399
+valid,rules,0.837,38,92399
+valid,hands_gru,0.9222,38,92399
+test,middle_c,0.913,41,68875
+test,rules,0.8691,41,68875
+test,hands_gru,0.9219,41,68875

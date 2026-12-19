@@ -1,0 +1,2 @@
+model,pieces,note_p,note_r,note_f1,note_offset_f1,note_offset_velocity_f1,frame_f1
+own_crnn,20,0.9415,0.8375,0.8844,0.6910,0.6223,0.8272

@@ -56,17 +56,28 @@ class Logger:
 def fit(net: torch.nn.Module, batches: Iterator[dict], forward: Callable, loss_fn: Callable,
         stage: dict, out_dir: Path, log_dir: Path, save_best: Callable[[Path], None],
         validate: Callable[[], dict[str, float]] | None = None, resume: bool = False,
+        ema: torch.optim.swa_utils.AveragedModel | None = None,
         echo: Callable[[str], None] = print) -> dict:
     """Train until stage["steps"] or early stop. validate() returns metrics with a "score"
     (higher is better); the best score's weights go to out_dir/best.pt via save_best.
 
     stage keys: steps, lr, warmup, eval_every, patience, log_every, clip, weight_decay,
-    max_hours (optional: stop after this much wall time, with a last validation)."""
+    max_hours (optional: stop after this much wall time, with a last validation),
+    lr_by_time (optional, needs max_hours: the LR decay also follows the clock, so it always
+    finishes; a resumed run restarts the clock). ema: averaged copy of net, updated every step
+    and kept in last.pt; the caller's validate/save_best read it."""
     device = next(net.parameters()).device
     params = [p for p in net.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=stage["lr"], weight_decay=stage.get("weight_decay", 0.0))
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda(stage.get("warmup", 0),
-                                                             stage["steps"]))
+    started, max_s = time.perf_counter(), stage.get("max_hours", math.inf) * 3600
+    decay = lr_lambda(stage.get("warmup", 0), stage["steps"])
+
+    def lr_at(step: int) -> float:
+        if not stage.get("lr_by_time") or step < stage.get("warmup", 0):
+            return decay(step)
+        return decay(max(step, int((time.perf_counter() - started) / max_s * stage["steps"])))
+
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_at)
     use_amp = device.type == "cuda" and stage.get("amp", True)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -79,6 +90,8 @@ def fit(net: torch.nn.Module, batches: Iterator[dict], forward: Callable, loss_f
         opt.load_state_dict(ck["opt"])
         sched.load_state_dict(ck["sched"])
         scaler.load_state_dict(ck["scaler"])
+        if ema is not None:
+            ema.load_state_dict(ck["ema"])
         step, best, bad = ck["step"], ck["best"], ck["bad"]
         echo(f"resumed at step {step} (best {best:.4f})")
 
@@ -100,7 +113,8 @@ def fit(net: torch.nn.Module, batches: Iterator[dict], forward: Callable, loss_f
              + f"  (best {best:.4f}, {time.perf_counter() - t0:.0f} s)")
         torch.save({"model": net.state_dict(), "opt": opt.state_dict(),
                     "sched": sched.state_dict(), "scaler": scaler.state_dict(),
-                    "step": step, "best": best, "bad": bad}, last)
+                    "step": step, "best": best, "bad": bad,
+                    **({"ema": ema.state_dict()} if ema is not None else {})}, last)
         return bad >= stage.get("patience", 1_000_000)
 
     if step == 0 and evaluate():  # step-0 score = the starting model: never end up worse
@@ -108,7 +122,7 @@ def fit(net: torch.nn.Module, batches: Iterator[dict], forward: Callable, loss_f
     net.train()
     losses: list[float] = []
     t0, log_every = time.perf_counter(), stage.get("log_every", 50)
-    started, max_s = time.perf_counter(), stage.get("max_hours", math.inf) * 3600
+    started = time.perf_counter()
     while step < stage["steps"]:
         if time.perf_counter() - started > max_s:
             echo(f"time limit: {stage['max_hours']} h reached at step {step}")
@@ -126,6 +140,8 @@ def fit(net: torch.nn.Module, batches: Iterator[dict], forward: Callable, loss_f
         scaler.step(opt)
         scaler.update()
         sched.step()
+        if ema is not None:
+            ema.update_parameters(net)
         step += 1
         losses.append(float(loss.detach()))
         if step % log_every == 0 or step == stage["steps"]:

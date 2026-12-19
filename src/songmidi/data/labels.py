@@ -81,6 +81,15 @@ def notes_to_rolls(notes: np.ndarray, n_frames: int, start: float = 0.0,
     return rolls
 
 
+def notes_to_soft_rolls(notes: np.ndarray, n_frames: int, start: float = 0.0,
+                        fps: float = FPS) -> dict[str, np.ndarray]:
+    """hFT's soft onset/offset triangles with velocity in [0, 1]: a one-frame-late onset still
+    earns most of the label, so the model is not pushed to hedge (own_crnn_v2)."""
+    rolls = notes_to_hft_labels(notes, n_frames, start, fps)
+    rolls["velocity"] = rolls["velocity"].astype(np.float32) / 127.0
+    return rolls
+
+
 def notes_to_hft_labels(notes: np.ndarray, n_frames: int, start: float = 0.0,
                         fps: float = FPS, tolerance: int = 3) -> dict[str, np.ndarray]:
     """hFT-Transformer training targets (port of Sony's corpus/conv_note2label.py).
