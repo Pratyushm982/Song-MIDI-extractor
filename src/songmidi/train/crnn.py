@@ -155,7 +155,10 @@ def run(cfg: dict, overfit_test: bool = False, allow_laptop: bool = False, resum
     seg = cfg["data"]["segment_seconds"]
 
     gpus = torch.cuda.device_count()
-    parallel = torch.nn.DataParallel(net) if gpus > 1 and cfg.get("multi_gpu") else net
+    # the overfit test stays on one GPU: its batch of 2 would leave 1 clip per GPU, too few for
+    # BatchNorm's running statistics
+    split = gpus > 1 and cfg.get("multi_gpu") and not overfit_test
+    parallel = torch.nn.DataParallel(net) if split else net
     # the averaged weights are what gets validated and saved (less noisy than the live ones)
     decay = None if overfit_test else cfg["train"].get("ema")
     ema = torch.optim.swa_utils.AveragedModel(
