@@ -64,7 +64,7 @@ uv run songmidi doctor
 uv run songmidi serve
 ```
 
-`fetch_models.py` downloads the trained models (140 MB) from the [releases page](https://github.com/Pratyushm982/Song-MIDI-extractor/releases). The first song also downloads the separation and beat models (about 800 MB). To switch models in the app, use Songs → Advanced → Model:
+`fetch_models.py` downloads the trained models (93 MB) from the [releases page](https://github.com/Pratyushm982/Song-MIDI-extractor/releases). The first song also downloads the separation and beat models (about 800 MB). To switch models in the app, use Songs → Advanced → Model:
 
 | Model | What it is |
 |---|---|
@@ -91,8 +91,6 @@ Note F1 on 20 test pieces per set. A note counts when its pitch is right and it 
 | hFT-Transformer (pretrained) | 0.971 | 0.915 |
 | hFT-Transformer, fine-tuned | 0.967 | 0.939 |
 | Own CRNN v2, from scratch | 0.943 | 0.914 |
-| Own CRNN v1, from scratch | 0.884 | 0.842 |
-| Own CRNN, short first run | 0.784 | – |
 | Basic Pitch | 0.681 | – |
 <!-- results:end -->
 
@@ -137,7 +135,6 @@ Song-MIDI-extractor/
 
 * **[hft_finetuned](results/model_cards/hft_finetuned.md):** the default model, fine-tuned for pianos and rooms outside MAESTRO
 * **[own_crnn_v2](results/model_cards/own_crnn_v2.md):** the from-scratch network, and the error analysis behind it
-* **[own_crnn](results/model_cards/own_crnn.md):** its first version
 * **[hands_gru](results/model_cards/hands_gru.md):** the left/right hand split
 
 ## Credits

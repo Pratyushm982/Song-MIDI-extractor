@@ -14,7 +14,7 @@ from pathlib import Path
 
 URL = ("https://github.com/Pratyushm982/Song-MIDI-extractor/releases/download/"
        "models-v1/songmidi-models.zip")
-SHA256 = "188cdd208a1e8bb3877f4757f4e2751ca484a2dbfb3abf4c65033bcaaac88727"
+SHA256 = "d73999b4291d731c465d2b6f28525a6553023ffc410bfe26a23a35fdbe7137ce"
 
 
 def install(archive: Path, root: Path, sha256: str = SHA256) -> list[str]:
@@ -34,7 +34,7 @@ def main() -> None:
     else:
         with tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp) / "songmidi-models.zip"
-            print("downloading 140 MB ...", flush=True)
+            print("downloading 93 MB ...", flush=True)
             urllib.request.urlretrieve(URL, archive)
             new = install(archive, Path("."))
     print("\n".join(new) or "nothing to do: every model is already here")
