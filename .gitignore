@@ -1,0 +1,64 @@
+# Private planning notes (never committed unless the user asks)
+Plan/
+CLAUDE.md
+
+# Data, weights, logs (never committed)
+/data/
+/checkpoints/
+/runs/
+/tools/
+*.pt
+*.pth
+*.ckpt
+*.pkl
+*.onnx
+
+# Song audio anywhere
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.ogg
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Player (Node)
+player/node_modules/
+player/dist/
+player/public/samples/*
+!player/public/samples/.gitkeep
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Tiny test fixtures we create ourselves are allowed
+!tests/fixtures/**
+
+# raw Kaggle run outputs (merged into results/*.csv)
+results/kaggle_*/
+
+# Kept on the laptop and in the private backup, not published (only what runs the app)
+.claude/
+configs/train/own_crnn.yaml
+configs/train/own_crnn_full.yaml
+kaggle/train_own_crnn.ipynb
+kaggle/train_own_crnn_full.ipynb
+tests/
+player/src/tests/
+scripts/plot_maestro_example.py
+results/figures/maestro_example.png
+results/baselines_subset*.csv
+results/robust_subset*.csv
+results/model_cards/own_crnn.md
+.gitkeep

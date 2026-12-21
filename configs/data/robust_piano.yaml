@@ -1,0 +1,14 @@
+# The "other pianos" test data: MAESTRO MIDI played back with other piano sounds, then put
+# through room echo, noise and audio compression.
+maestro_manifest: data/processed/maestro/manifest.csv
+out_dir: data/processed/robust      # audio/<split>/<id>__<font>.flac + manifest.csv
+fluidsynth: tools/fluidsynth/fluidsynth-v2.6.4-win10-x64-cpp11/bin/fluidsynth.exe
+soundfonts_dir: data/soundfonts
+train_fonts: [upright_kw, ydp_grand, fm_piano1, fm_piano2]
+test_fonts: [salamander, old_piano_fb]   # kept out of training and validation
+seed: 0
+splits:
+  train: 5          # hours of MAESTRO train pieces; stored clean, augmented on the fly
+  validation: 1.5   # hours of MAESTRO validation pieces; fixed augmentation baked in
+  test: 20          # pieces from the benchmark, played on the held-out pianos, with fixed augmentation
+max_disk_gb: 15

@@ -1,0 +1,7 @@
+# Scores every model on the same pieces with mir_eval (see eval/metrics.py).
+testsets:                      # --testset picks one (default maestro)
+  maestro: data/processed/maestro/manifest.csv
+  robust: data/processed/robust/manifest.csv   # other pianos with room echo, noise and compression
+split: test
+models: [hft_pretrained, basic_pitch]          # --models overrides
+out_dir: results   # baselines_* for maestro, robust_* for robust (+ *_pieces.csv)

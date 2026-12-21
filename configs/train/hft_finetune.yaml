@@ -1,0 +1,44 @@
+# Fine-tunes Sony's pretrained hFT-Transformer on other pianos and rooms.
+# Full run (Kaggle):   songmidi train --config configs/train/hft_finetune.yaml
+# Quick bug check:     songmidi train --config configs/train/hft_finetune.yaml --overfit-test
+init: checkpoints/hft_pretrained/hft_maestro.pt
+out_dir: checkpoints/hft_finetuned   # <stage>/best.pt, <stage>/last.pt, best.pt (final)
+log_dir: runs/hft_finetuned          # CSV + TensorBoard per stage
+data:
+  robust_manifest: data/processed/robust/manifest.csv
+  maestro_manifest: data/processed/maestro/manifest.csv
+  clean_fraction: 0.3     # share of clean MAESTRO segments per batch (guards against forgetting)
+validation:
+  pieces_per_set: 6       # note F1 on 6 robust + 6 MAESTRO validation pieces; score = mean
+overfit:                  # bug check: the model must memorise 10 fixed segments
+  segments: 10
+  batch_size: 1           # batch 2 doesn't fit in 3 GB of GPU memory
+  num_workers: 0
+  steps: 300
+  lr: 1.0e-4
+  warmup: 20
+  log_every: 25
+  max_loss_ratio: 0.5     # pass when the final loss is below half the starting loss
+stages:
+  - name: stage_a         # frequency-axis blocks frozen; time-axis transformer + heads train
+    freeze: ['^encoder_spec2midi\.', '^decoder_spec2midi\..*_freq']
+    steps: 3000
+    batch_size: 4   # 8 ran out of memory on a 15 GB T4 (~1.9 GB per clip)
+    num_workers: 4
+    lr: 1.0e-4
+    warmup: 200
+    eval_every: 500
+    patience: 3
+    log_every: 50
+    clip: 1.0
+  - name: stage_b         # everything trains, low learning rate, starts from stage A's best
+    freeze: []
+    steps: 8000
+    batch_size: 4   # 8 ran out of memory on a 15 GB T4 (~1.9 GB per clip)
+    num_workers: 4
+    lr: 2.0e-5
+    warmup: 300
+    eval_every: 1000
+    patience: 3
+    log_every: 50
+    clip: 1.0

@@ -1,0 +1,2 @@
+song,minutes,model,separate_s,transcribe_s,beats_s,total_s,vram_gb
+Coldplay - Clocks,4.3,hft_pretrained,59.1,10.7,1.2,71.4,2.32
