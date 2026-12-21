@@ -191,6 +191,14 @@ def eval_cmd(
             echo=typer.echo)
 
 
+@app.command()
+def report() -> None:
+    """Rebuild results/report.md, its figures and the README table from the results CSVs."""
+    from songmidi.eval.report import build
+
+    typer.echo(f"wrote {build()}")
+
+
 @app.command("train")
 def train_cmd(
     config: Path = typer.Option(Path("configs/train/hft_finetune.yaml"), help="Train config."),

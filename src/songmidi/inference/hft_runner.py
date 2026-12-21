@@ -30,7 +30,7 @@ class HFTTranscriber:
         else:
             if not ckpt.exists():
                 if ckpt != CKPT_DIR / "hft_maestro.pt":
-                    raise FileNotFoundError(f"{ckpt} missing (train it on Kaggle, Phase 6)")
+                    raise FileNotFoundError(f"{ckpt} missing: run scripts/fetch_models.py")
                 convert_checkpoint(OFFICIAL / "model_016_003.pkl", OFFICIAL / "parameter.json",
                                    ckpt)
             self.net = load_pretrained(ckpt, self.device)

@@ -1,5 +1,7 @@
 # Model card: own_crnn (our transcription model, trained from scratch)
 
+> Superseded by [own_crnn_v2](own_crnn_v2.md), which scores higher on all 40 test pieces.
+
 **What it does:** turns piano audio into notes (onset, offset, pitch, velocity). Select it with `songmidi transcribe <song> --model own_crnn`. The pipeline default stays `hft_finetuned`, which is more accurate.
 
 ## Model
